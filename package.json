@@ -1,0 +1,23 @@
+{
+  "name": "build-status-updater",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/applens-dev/build-status-updater.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/applens-dev/build-status-updater/issues"
+  },
+  "homepage": "https://github.com/applens-dev/build-status-updater#readme",
+  "description": "",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1015.0"
+  }
+}
