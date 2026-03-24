@@ -1,4 +1,8 @@
-import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import {
+  DynamoDBClient,
+  QueryCommand,
+  UpdateItemCommand,
+} from "@aws-sdk/client-dynamodb";
 
 const dynamoDb = new DynamoDBClient({});
 
@@ -79,6 +83,8 @@ export const handler = async (event) => {
       ExpressionAttributeValues: {
         ":s": { S: nextStatus },
         ":u": { N: now },
+        ":building": { S: "BUILDING" },
+        ":uploaded": { S: "UPLOADED" },
         ...(isFailed
           ? { ":e": { S: `CodeBuild status: ${buildStatus}` } }
           : {}),
