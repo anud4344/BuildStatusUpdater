@@ -32,7 +32,7 @@ export const handler = async (event) => {
   const nextStatus = SUCCESS.has(buildStatus) ? "PARSED" : "FAILED";
   const now = Date.now().toString();
 
-  const queryRes = await ddb.send(
+  const queryRes = await dynamoDb.send(
     new QueryCommand({
       TableName: TABLE_NAME,
       IndexName: BUILD_ID_INDEX,
@@ -64,7 +64,7 @@ export const handler = async (event) => {
     ? "SET #s = :s, #u = :u, #e = :e"
     : "SET #s = :s, #u = :u REMOVE #e";
 
-  await ddb.send(
+  await dynamoDb.send(
     new UpdateItemCommand({
       TableName: TABLE_NAME,
       Key: {
