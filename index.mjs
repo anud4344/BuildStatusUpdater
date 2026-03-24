@@ -15,7 +15,11 @@ const FAILURE = new Set(["FAILED", "FAULT", "STOPPED", "TIMED_OUT"]);
 
 export const handler = async (event) => {
   const detail = event?.detail ?? {};
-  const buildId = detail["build-id"];
+  const rawBuildId = detail["build-id"];
+  const buildId =
+    typeof rawBuildId === "string" && rawBuildId.includes(":build/")
+      ? rawBuildId.split(":build/")[1]
+      : rawBuildId;
   const buildStatus = detail["build-status"];
 
   if (!buildId || !buildStatus) {
