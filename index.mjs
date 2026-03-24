@@ -9,7 +9,7 @@ const dynamoDb = new DynamoDBClient({});
 const TABLE_NAME = process.env.TABLE_NAME;
 const BUILD_ID_INDEX = process.env.BUILD_ID_INDEX || "buildId-index";
 
-const TERMINAL = new Set(["PARSED", "FAILED"]);
+const TERMINAL = new Set(["SUCCEEDED", "FAILED"]);
 const SUCCESS = new Set(["SUCCEEDED"]);
 const FAILURE = new Set(["FAILED", "FAULT", "STOPPED", "TIMED_OUT"]);
 
@@ -37,7 +37,7 @@ export const handler = async (event) => {
     return { ignored: true };
   }
 
-  const nextStatus = SUCCESS.has(buildStatus) ? "PARSED" : "FAILED";
+  const nextStatus = SUCCESS.has(buildStatus) ? "SUCCEEDED" : "FAILED";
   const now = Date.now().toString();
 
   const queryRes = await dynamoDb.send(
