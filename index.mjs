@@ -37,7 +37,7 @@ export const handler = async (event) => {
     return { ignored: true };
   }
 
-  const nextStatus = SUCCESS.has(buildStatus) ? "SUCCEEDED" : "FAILED";
+  const nextStatus = SUCCESS.has(buildStatus) ? "PARSED" : "FAILED";
   const now = Date.now().toString();
 
   const queryRes = await dynamoDb.send(
@@ -72,31 +72,43 @@ export const handler = async (event) => {
     ? "SET #s = :s, #u = :u, #e = :e"
     : "SET #s = :s, #u = :u REMOVE #e";
 
-  await dynamoDb.send(
-    new UpdateItemCommand({
-      TableName: TABLE_NAME,
-      Key: {
-        uploadId: { S: uploadId },
-      },
-      UpdateExpression: updateExpr,
-      ExpressionAttributeNames: {
-        "#s": "status",
-        "#u": "updatedAt",
-        "#e": "lastError",
-      },
-      ExpressionAttributeValues: {
-        ":s": { S: nextStatus },
-        ":u": { N: now },
-        ":building": { S: "BUILDING" },
-        ":uploaded": { S: "UPLOADED" },
-        ...(isFailed
-          ? { ":e": { S: `CodeBuild status: ${buildStatus}` } }
-          : {}),
-      },
-      ConditionExpression:
-        "attribute_exists(uploadId) AND (#s = :building OR #s = :uploaded)",
-    }),
-  );
+  try {
+    await dynamoDb.send(
+      new UpdateItemCommand({
+        TableName: TABLE_NAME,
+        Key: {
+          uploadId: { S: uploadId },
+        },
+        UpdateExpression: updateExpr,
+        ExpressionAttributeNames: {
+          "#s": "status",
+          "#u": "updatedAt",
+          "#e": "lastError",
+        },
+        ExpressionAttributeValues: {
+          ":s": { S: nextStatus },
+          ":u": { N: now },
+          ":building": { S: "BUILDING" },
+          ":uploaded": { S: "UPLOADED" },
+          ...(isFailed
+            ? { ":e": { S: `CodeBuild status: ${buildStatus}` } }
+            : {}),
+        },
+        ConditionExpression:
+          "attribute_exists(uploadId) AND (#s = :building OR #s = :uploaded)",
+      }),
+    );
+  } catch (err) {
+    if (err?.name === "ConditionalCheckFailedException") {
+      console.log("Skipping status update due to state transition race", {
+        uploadId,
+        currentStatus,
+        attemptedStatus: nextStatus,
+      });
+      return { updated: false, reason: "state_race", uploadId, currentStatus };
+    }
+    throw err;
+  }
 
   console.log("Upload status updated", {
     uploadId,
